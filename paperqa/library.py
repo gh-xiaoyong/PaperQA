@@ -176,8 +176,14 @@ class PaperLibrary:
         path = Path(pdf_path)
         filename = (filename or path.name).strip()
 
-        pages = parse_pdf(str(path))
-        chunks = chunk_pages(pages)
+        pages = parse_pdf(str(path), table_min_rows=self.settings.table_min_rows)
+        chunks = chunk_pages(
+            pages,
+            max_tokens=self.settings.chunk_max_tokens,
+            overlap_tokens=self.settings.chunk_overlap_tokens,
+            settings=self.settings,
+            include_tables=self.settings.table_chunk_enabled,
+        )
         file_md5 = hashlib.md5(path.read_bytes()).hexdigest()
 
         # 标题：优先用调用方给定；否则第一页字体+杂行过滤；再兜底首个非杂行长行 / 文件名
@@ -233,21 +239,29 @@ class PaperLibrary:
                     "paper_id": paper_id, "title": title, "filename": filename,
                     "page": pages[0]["page"] if pages else 1,
                     "chunk_id": -1, "text": identity_text, "is_identity": True, "md5": file_md5,
+                    "page_anchor": "p1-id", "block_type": "identity", "token_count": 0,
                 },
             }
         ]
         for c, vec in zip(chunks, vectors[1:]):
-            points.append(
-                {
-                    "id": point_id(paper_id, c["id"]),
-                    "vector": vec,
-                    "payload": {
-                        "paper_id": paper_id, "title": title, "filename": filename,
-                        "page": c["page"], "chunk_id": c["id"],
-                        "text": c["text"], "is_identity": False, "md5": file_md5,
-                    },
-                }
-            )
+            meta = c.get("metadata", {})
+            point = {
+                "id": point_id(paper_id, c["id"]),
+                "vector": vec,
+                "payload": {
+                    "paper_id": paper_id, "title": title, "filename": filename,
+                    "page": c["page"], "chunk_id": c["id"],
+                    "text": c["text"], "is_identity": False, "md5": file_md5,
+                    # 第 2 份改进：检索命中块可反查页码锚点、块类型与表格形状
+                    "page_anchor": c.get("page_anchor", f"p{c['page']}-c{c['id']}"),
+                    "block_type": c.get("type", "text"),
+                    "token_count": c.get("token_count", 0),
+                    "row_count": meta.get("row_count"),
+                    "col_count": meta.get("col_count"),
+                    "detect_method": meta.get("detect_method"),
+                },
+            }
+            points.append(point)
         self.store.upsert(points)
 
         meta = PaperMeta(

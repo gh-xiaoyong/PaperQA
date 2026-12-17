@@ -96,16 +96,23 @@ class Pipeline:
 
     # ---------- 单篇会话模式 ----------
 
-    def index_pdf(self, pdf_path: str, max_tokens: int = 800, overlap_tokens: int = 80) -> int:
+    def index_pdf(self, pdf_path: str, max_tokens: int | None = None, overlap_tokens: int | None = None) -> int:
         """解析并索引一个 PDF（单篇会话模式），返回片段数量。
 
+        chunk size / overlap 默认从 Settings（环境变量）读取，可显式传参覆盖。
         检索模式由 RETRIEVAL_MODE 决定：hybrid（默认）或 bm25；
         hybrid 但未配置 EMBEDDING_API_KEY 时自动降级为 bm25。
         """
         if self.library_mode:
             raise RuntimeError("知识库模式请使用 index_paper()")
-        pages = parse_pdf(pdf_path)
-        self.chunks = chunk_pages(pages, max_tokens=max_tokens, overlap_tokens=overlap_tokens)
+        pages = parse_pdf(pdf_path, table_min_rows=self.settings.table_min_rows)
+        self.chunks = chunk_pages(
+            pages,
+            max_tokens=max_tokens,
+            overlap_tokens=overlap_tokens,
+            settings=self.settings,
+            include_tables=self.settings.table_chunk_enabled,
+        )
         mode = (self.settings.retrieval_mode or "hybrid").strip().lower()
         if mode == "hybrid" and self.settings.embedding_api_key:
             self.retriever = HybridRetriever(

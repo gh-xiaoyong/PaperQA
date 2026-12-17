@@ -39,7 +39,10 @@ PDF 上传
 PDF 解析 (PyMuPDF)
    │
    ▼
-语义分块（段落聚合 · 800 token · 10% 重叠）
+PDF 解析（按页提取 · 表格区域识别）
+   │
+   ▼
+语义分块（段落聚合 · 可调 token/overlap · 每块带页码锚点 · 表格原子成块）
    │
    ▼
 身份片段（标题 + 摘要，用于跨论文命中）
@@ -62,8 +65,8 @@ Grounded / 分析双模式生成（带原文引用，流式输出）
 | 层 | 方案 |
 |---|---|
 | 界面 | Streamlit（聊天 + 原文预览面板） |
-| PDF 解析 | PyMuPDF |
-| 分块 | 段落聚合 + 800 token + 10% 重叠 |
+| PDF 解析 | PyMuPDF + 表格区域识别（线框 / 管道符文本双策略） |
+| 分块 | 段落聚合 + 可调 token/overlap + 页码锚点 + 表格原子成块 |
 | 检索 | 混合检索：百炼 `qwen3.7-text-embedding` 稠密向量 + BM25（RRF 融合）+ 查询改写 + 意图路由 |
 | 重排 | `gte-rerank-v2`（DashScope 原生协议） |
 | 生成 | OpenAI 兼容协议（DeepSeek / 百炼 Qwen / GLM / Kimi 等均可） |
@@ -143,6 +146,10 @@ streamlit run app.py
 | `ANALYTICAL_TOP_K` | `6` | 分析模式检索候选数 |
 | `ANSWER_THINKING_LEVEL` | `low` | 思考档位：`low`=快 / `high`=`max`=深（留空=网关默认） |
 | `LIBRARY_MODE` | `1` | `1`=论文库形态（多论文持久化）；`0`=单篇会话（评测用） |
+| `CHUNK_MAX_TOKENS` | `800` | 分块最大 token 数（可在评测中调参对比） |
+| `CHUNK_OVERLAP_TOKENS` | `80` | 相邻块重叠 token 数 |
+| `TABLE_CHUNK_ENABLED` | `1` | `1`=表格原子成块；`0`=关闭（回退纯正文分块，便于消融） |
+| `TABLE_MIN_ROWS` | `3` | 文本表格识别的最小连续行数 |
 | `QDRANT_URL` | `http://localhost:6333` | Qdrant 地址 |
 | `QDRANT_COLLECTION` | `papers` | Qdrant 集合名 |
 

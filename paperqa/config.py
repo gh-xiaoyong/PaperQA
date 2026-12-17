@@ -26,6 +26,12 @@ class Settings:
     )
     embedding_model: str = field(default_factory=lambda: os.getenv("EMBEDDING_MODEL", "qwen3.7-text-embedding"))
 
+    # PDF 解析与分块（第 2 份改进：页码锚点 / 表格原子块 / 参数可调）
+    chunk_max_tokens: int = field(default_factory=lambda: int(os.getenv("CHUNK_MAX_TOKENS", "800")))
+    chunk_overlap_tokens: int = field(default_factory=lambda: int(os.getenv("CHUNK_OVERLAP_TOKENS", "80")))
+    table_chunk_enabled: bool = field(default_factory=lambda: os.getenv("TABLE_CHUNK_ENABLED", "1") == "1")
+    table_min_rows: int = field(default_factory=lambda: int(os.getenv("TABLE_MIN_ROWS", "3")))
+
     # Rerank（第二阶段启用）
     rerank_model: str = field(default_factory=lambda: os.getenv("RERANK_MODEL", "gte-rerank-v2"))
 
