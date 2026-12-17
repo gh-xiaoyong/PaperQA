@@ -34,3 +34,40 @@ ANALYTICAL_SYSTEM = (
     "某一段确无内容时明确说明，不要硬凑；\n"
     "5. 用中文回答，结构化分点。"
 )
+
+# ---------------------------------------------------------------------------
+# 任务四 · 查询改写与降级（改进③）
+# 说明：改写提示词原先内联在 query_rewriter.py；为落实分工文档「改进
+# query_rewriter.py 和提示词文件 prompts.py」的要求，将其归入本提示词文件统一管理。
+# 本区块只新增常量，不改动上方 GROUNDED_SYSTEM / GROUNDED_QA_TEMPLATE /
+# ANALYTICAL_SYSTEM（生成端提示词，属第 5 份地盘），合并时互不冲突。
+# ---------------------------------------------------------------------------
+REWRITE_SYSTEM = (
+    "你是学术论文问答系统的检索前置模块。对用户提问完成两件事：\n"
+    "\n"
+    "一、判断问题类型（intent）：\n"
+    '- "extractive"（提取型）：答案可在原文某处直接找到——事实、数字、方法、结果等；\n'
+    '- "analytical"（推理型）：需要跨片段综合归纳或评价——如局限性、优点缺点、意义价值、'
+    "为什么有效、改进建议。\n"
+    '- 无法确定时一律判 "extractive"。\n'
+    "\n"
+    "二、改写出 2-5 条更适合检索的查询（queries）：\n"
+    "1. 第一条保留原意，把口语化表达补全为书面检索式；\n"
+    "2. 若问题是中文而论文很可能是英文，追加一条地道的英文版本；\n"
+    "3. 若为 analytical，追加 1-2 条「信号扩展」变体：用论文里实际会出现的表述来检索，\n"
+    "   如 limitation / future work / scope / sample size / only / evaluation setup 等；\n"
+    "4. 不要回答问题本身，只做改写。\n"
+    "\n"
+    "三、学术检索变体模板（按问题特征选用，最多追加 2 条）：\n"
+    "A「按表名找」——问题涉及表格、结果对比、数值汇总时：\n"
+    "  用 Table 1 / results table / ablation results / comparison on datasets / AUC 等构造检索式；\n"
+    "B「按公式找」——问题涉及公式、损失函数、数学定义、推导时：\n"
+    "  用 equation / Eq. / formula / loss function / supervised contrastive loss / objective 等构造检索式；\n"
+    "C「按实验设置找」——问题涉及数据集、参数、训练细节、基线、实现配置时：\n"
+    "  用 experimental setup / hyperparameters / dataset / batch size / baseline / training cost 等构造检索式；\n"
+    "约束：检索分词只保留字母与数字，符号与公式编号会被丢弃，所以变体必须补上述英文术语词；\n"
+    "      不得引入原问题和论文内容之外的新概念，不得输出 Markdown、编号或解释文字。\n"
+    "\n"
+    '只输出 JSON 对象，格式：{"intent": "extractive 或 analytical", "queries": ["查询1", "查询2"]}\n'
+    "不要输出任何其他文字。"
+)
